@@ -4,8 +4,8 @@ from edupage_api.exceptions import BadCredentialsException, CaptchaException
 from getpass import getpass
 
 import keyring
+import keyring.errors
 
-from edupage_restor.auth import Logginerror
 
 SERVICE = "edupage"
 
@@ -16,15 +16,18 @@ class LoginError(Exception):
 def get_user_credentials():
     
     subdomain = input("Enter Edupage subdomain: ").strip()
-    subdomain = subdomain.removeprefix("https://").rstrip("/")
+    # Accept "myschool", "myschool.edupage.org" or "https://myschool.edupage.org/"
+    # and reduce it to just "myschool" (the library builds https://{subdomain}.edupage.org itself).
+    subdomain = subdomain.lower().removeprefix("https://").removeprefix("http://")
+    subdomain = subdomain.split("/")[0].removesuffix(".edupage.org")
 
     username = input("Username: ").strip()
 
     if  not subdomain or not username:
         raise LoginError("subdomain and username are required.")
     
-    if  not subdomain.isalnum() or not len(subdomain) < 3:
-        raise LoginError("Subdomain cant be number and at least 3 characters long.")
+    if  not 3 <= len(subdomain) <= 50:
+        raise LoginError("Subdomain must be between 3 and 50 characters long.")
     
     if  not 3 <= len(username) < 50:
         raise LoginError("Username must be between 3 and 50 characters long.")  
@@ -45,32 +48,35 @@ def get_user_credentials():
         
         keyring.set_password(SERVICE, username, password)      
     
-    return subdomain, username, password
+    return username, password, subdomain
 
 
 
 
 def  login():
     
-    subdomain, username, password = get_user_credentials() 
+    username, password, subdomain = get_user_credentials() 
     
     
     edupage = Edupage()
     
 
     try: 
-        seconf_factory = edupage.login(subdomain, username, password)
+        seconf_factory = edupage.login(username, password, subdomain)
 
         if seconf_factory is not None:
             print("Two-factor authentication is required. Please confirm the login in the Edupage app.")
-            seconf_factory.finish_login()
-        
+            seconf_factory.finish()
+
         return edupage
 
     except BadCredentialsException:
-        edupage.__exit__(None, None, None)
-        raise SystemExit("Invalid username or password.")
+        # Forget the saved password so the user is asked again next time.
+        try:
+            keyring.delete_password(SERVICE, username)
+        except keyring.errors.PasswordDeleteError:
+            pass
+        raise LoginError("Invalid username, password or subdomain.")
     
     except CaptchaException:
-        edupage.__exit__(None, None, None)
         raise SystemExit("Captcha required. Please solve the captcha in your browser and try again.")
