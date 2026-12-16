@@ -1,6 +1,5 @@
 
 
-
 from timetable import get_timetable_for_date
 from timetable import print_timetable
 

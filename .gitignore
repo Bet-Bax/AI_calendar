@@ -1,8 +1,25 @@
-config.json
-.env
-credentials.json
-token.json
-.vscode/
-venv/
+
+# API_calendar
+API_calendar/credentials.json
+
+
+
+# Google authentication
+API_calendar/Credentials.json
+API_calendar/data/token.json
+API_calendar/config/config.json
+
+# Python
 .venv/
 __pycache__/
+*.pyc
+
+# Environment variables
+.env
+
+# edupage config
+
+edupage_test/config.json
+
+# VScode file
+.vscode/
