@@ -2,3 +2,7 @@ config.json
 .env
 credentials.json
 token.json
+.vscode/
+venv/
+.venv/
+__pycache__/
